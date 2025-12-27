@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>GOAT WORK OF HUMANITY</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+@font-face{
+ font-family:ImpactLike;
+ src:local("Arial Black"),local("Impact");
+}
+
+:root{
+ --bg:#000;
+ --text:#fff;
+ --muted:#888;
+ --accent:#fff;
+}
+
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:var(--bg);
+ color:var(--text);
+ font-family:ImpactLike,Arial,Helvetica,sans-serif;
+}
+
+header{
+ position:fixed;
+ top:0;left:0;right:0;
+ padding:20px 28px;
+ display:flex;
+ justify-content:space-between;
+ z-index:10;
+ background:rgba(0,0,0,.6);
+ backdrop-filter:blur(8px);
+}
+
+nav a{
+ margin-left:20px;
+ text-decoration:none;
+ color:var(--text);
+ font-size:14px;
+ cursor:pointer;
+}
+
+.hero{
+ height:100vh;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ text-align:center;
+ padding:40px;
+}
+
+.hero h1{
+ font-size:clamp(40px,8vw,120px);
+ letter-spacing:6px;
+ line-height:1;
+}
+
+.hero p{
+ margin-top:20px;
+ font-size:14px;
+ color:var(--muted);
+}
+
+.section{
+ padding:140px 28px 80px;
+}
+
+.section h2{
+ font-size:28px;
+ letter-spacing:4px;
+ margin-bottom:40px;
+}
+
+.grid{
+ display:grid;
+ grid-template-columns:repeat(auto-fill,minmax(240px,1fr));
+ gap:40px;
+}
+
+.product{
+ cursor:pointer;
+}
+
+.product img{
+ width:100%;
+ aspect-ratio:3/4;
+ object-fit:cover;
+ filter:grayscale(100%);
+ transition:.3s;
+}
+
+.product:hover img{
+ filter:grayscale(0%);
+}
+
+.product .info{
+ margin-top:12px;
+ font-size:14px;
+}
+
+.badge{
+ font-size:12px;
+ color:red;
+}
+
+button{
+ background:none;
+ color:var(--text);
+ border:1px solid var(--text);
+ padding:10px;
+ width:100%;
+ cursor:pointer;
+ margin-top:10px;
+}
+
+.modal{
+ display:none;
+ position:fixed;
+ inset:0;
+ background:rgba(0,0,0,.9);
+ z-index:20;
+}
+
+.modalContent{
+ max-width:500px;
+ margin:60px auto;
+ padding:20px;
+}
+
+.cartRow{
+ display:flex;
+ justify-content:space-between;
+ margin-bottom:12px;
+}
+
+.admin{
+ display:none;
+ padding:120px 28px;
+}
+
+input,select{
+ width:100%;
+ padding:10px;
+ margin-bottom:10px;
+ background:#000;
+ color:#fff;
+ border:1px solid #444;
+}
+
+footer{
+ padding:80px 28px;
+ border-top:1px solid #222;
+ font-size:12px;
+ color:#888;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div>GOAT WORK OF HUMANITY</div>
+ <nav>
+  <a onclick="openCart()">CART (<span id="cartCount">0</span>)</a>
+  <a onclick="openLogin()">ADMIN</a>
+ </nav>
+</header>
+
+<section class="hero">
+ <div>
+  <h1>WORK<br>OF<br>HUMANITY</h1>
+  <p>LIMITED GARMENTS · NO RESTOCKS</p>
+ </div>
+</section>
+
+<section class="section">
+ <h2>DROP 001</h2>
+ <div class="grid" id="products"></div>
+</section>
+
+<!-- CART -->
+<div class="modal" id="cartModal">
+ <div class="modalContent">
+  <h2>CART</h2>
+  <div id="cartItems"></div>
+  <p>TOTAL $<span id="cartTotal">0</span></p>
+  <button onclick="checkout()">PAY WITH CASH APP</button>
+  <button onclick="closeCart()">CLOSE</button>
+ </div>
+</div>
+
+<!-- LOGIN -->
+<div class="modal" id="loginModal">
+ <div class="modalContent">
+  <h2>ADMIN LOGIN</h2>
+  <input id="loginPass" type="password" placeholder="Password">
+  <button onclick="login()">ENTER</button>
+ </div>
+</div>
+
+<!-- ADMIN -->
+<section class="admin" id="admin">
+ <h2>ADMIN PANEL</h2>
+ <p>SALES: <span id="sales">0</span></p>
+
+ <h3>ADD PRODUCT</h3>
+ <input id="pname" placeholder="Name">
+ <input id="pprice" placeholder="Price">
+ <input id="pimage" placeholder="Image URL">
+ <input id="psizes" placeholder="Sizes S,M,L,XL">
+ <button onclick="addProduct()">ADD</button>
+
+ <h3>CATALOG</h3>
+ <div id="adminProducts"></div>
+</section>
+
+<footer>
+ <p>ABOUT</p>
+ <p>GOAT WORK OF HUMANITY IS A STATEMENT BRAND BUILT FROM STRUGGLE, FAITH, AND STREET CULTURE.</p>
+ <p>ALL SALES FINAL · LIMITED DROPS ONLY</p>
+</footer>
+
+<script>
+const ADMIN_PASS="goat123";
+
+let products=JSON.parse(localStorage.getItem("products"))||[
+ {name:"STATEMENT TEE",price:45,image:"https://via.placeholder.com/600x800",sizes:["S","M","L","XL"],sold:false}
+];
+
+let cart=[];
+let sales=Number(localStorage.getItem("sales"))||0;
+let logged=false;
+
+function render(){
+ productsEl.innerHTML="";
+ adminProducts.innerHTML="";
+ products.forEach((p,i)=>{
+  productsEl.innerHTML+=`
+   <div class="product">
+    <img src="${p.image}">
+    <div class="info">
+     ${p.name}<br>$${p.price}<br>
+     ${p.sold?'<span class="badge">SOLD OUT</span>':""}
+     <button onclick="addToCart(${i})">ADD</button>
+    </div>
+   </div>`;
+
+  if(logged){
+   adminProducts.innerHTML+=`
+    <div>
+     <input value="${p.name}" onchange="products[${i}].name=this.value">
+     <input value="${p.price}" onchange="products[${i}].price=this.value">
+     <button onclick="products[${i}].sold=!products[${i}].sold;render()">TOGGLE SOLD</button>
+     <button onclick="products.splice(${i},1);render()">DELETE</button>
+    </div>`;
+  }
+ });
+ localStorage.setItem("products",JSON.stringify(products));
+}
+
+function addToCart(i){
+ if(products[i].sold)return;
+ cart.push(products[i]);
+ updateCart();
+}
+
+function updateCart(){
+ cartItems.innerHTML="";
+ let total=0;
+ cart.forEach((c,i)=>{
+  total+=c.price;
+  cartItems.innerHTML+=`
+   <div class="cartRow">
+    ${c.name}
+    <button onclick="cart.splice(${i},1);updateCart()">X</button>
+   </div>`;
+ });
+ cartTotal.innerText=total;
+ cartCount.innerText=cart.length;
+}
+
+function openCart(){cartModal.style.display="block"}
+function closeCart(){cartModal.style.display="none"}
+
+function checkout(){
+ sales+=cart.length;
+ localStorage.setItem("sales",sales);
+ cart=[];
+ updateCart();
+ window.location.href="https://cash.app/$givememoneyeveryday";
+}
+
+function openLogin(){loginModal.style.display="block"}
+function login(){
+ if(loginPass.value===ADMIN_PASS){
+  logged=true;
+  admin.style.display="block";
+  sales.innerText=sales;
+  loginModal.style.display="none";
+  render();
+ }
+}
+
+function addProduct(){
+ products.push({
+  name:pname.value.toUpperCase(),
+  price:pprice.value,
+  image:pimage.value,
+  sizes:psizes.value.split(","),
+  sold:false
+ });
+ render();
+}
+
+const productsEl=document.getElementById("products");
+const adminProducts=document.getElementById("adminProducts");
+render();
+</script>
+
+</body>
+</html>
